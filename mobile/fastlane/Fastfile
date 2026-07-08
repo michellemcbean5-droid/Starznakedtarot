@@ -1,0 +1,72 @@
+default_platform(:android)
+
+platform :android do
+  desc "Run Android tests"
+  lane :test do
+    gradle(task: "test")
+  end
+
+  desc "Build Android debug APK"
+  lane :build_debug do
+    gradle(task: "assembleDebug")
+  end
+
+  desc "Build Android release AAB"
+  lane :build_release do
+    gradle(task: "bundleRelease")
+  end
+
+  desc "Deploy to Google Play Internal Testing"
+  lane :deploy_internal do
+    upload_to_play_store(
+      track: 'internal',
+      aab: './app/build/outputs/bundle/release/app-release.aab',
+      release_status: 'draft'
+    )
+  end
+
+  desc "Deploy to Google Play Production"
+  lane :deploy_production do
+    upload_to_play_store(
+      track: 'production',
+      aab: './app/build/outputs/bundle/release/app-release.aab'
+    )
+  end
+end
+
+platform :ios do
+  desc "Run iOS tests"
+  lane :test do
+    scan(
+      scheme: "Starznakedtarot",
+      devices: ["iPhone 15 Pro"]
+    )
+  end
+
+  desc "Build iOS app"
+  lane :build do
+    gym(
+      scheme: "Starznakedtarot",
+      export_method: "app-store",
+      output_directory: "./build"
+    )
+  end
+
+  desc "Deploy to TestFlight"
+  lane :deploy_beta do
+    build
+    pilot(
+      skip_waiting_for_build_processing: true
+    )
+  end
+
+  desc "Deploy to App Store"
+  lane :deploy_production do
+    build
+    deliver(
+      submit_for_review: true,
+      automatic_release: false,
+      force: true
+    )
+  end
+end
