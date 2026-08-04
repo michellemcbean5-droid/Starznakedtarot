@@ -9,7 +9,7 @@ import {
   Dimensions,
   Image,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -51,7 +51,7 @@ const ONBOARDING_STEPS = [
 ];
 
 export default function OnboardingScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const setOnboardingComplete = useAppStore((state) => state.setOnboardingComplete);
   const updateUser = useAppStore((state) => state.updateUser);
 

@@ -104,4 +104,27 @@ jest.mock('react-native-gesture-handler', () => {
 });
 
 // Global test utilities
-global.__TEST__ = true;
+(global as unknown as Record<string, unknown>).__TEST__ = true;
+
+// Mock @expo/vector-icons to avoid native asset loading in tests
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MockIcon = () => React.createElement(View, null);
+  return {
+    Ionicons: MockIcon,
+    MaterialIcons: MockIcon,
+    FontAwesome: MockIcon,
+    AntDesign: MockIcon,
+    Feather: MockIcon,
+    MaterialCommunityIcons: MockIcon,
+  };
+});
+
+// Mock @react-navigation/native-stack (native module, not needed in unit tests)
+jest.mock('@react-navigation/native-stack', () => ({
+  createNativeStackNavigator: jest.fn(() => ({
+    Navigator: () => null,
+    Screen: () => null,
+  })),
+}));

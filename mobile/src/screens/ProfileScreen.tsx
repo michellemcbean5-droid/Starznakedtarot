@@ -9,7 +9,7 @@ import {
   Alert,
   Share,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -19,7 +19,7 @@ import { generateReferralCode, processReferral } from '@/monetization/subscripti
 import { validatePromoCode } from '@/monetization/subscription';
 
 export default function ProfileScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const user = useAppStore((state) => state.user);
   const updateUser = useAppStore((state) => state.updateUser);
   const streakDays = useAppStore((state) => state.streakDays);

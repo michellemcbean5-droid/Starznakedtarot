@@ -8,14 +8,14 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { TAROT_DECK } from '@/constants/tarotData';
 
 export default function JournalScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const readings = useAppStore((state) => state.readings);
   const toggleFavorite = useAppStore((state) => state.toggleFavorite);
   const deleteReading = useAppStore((state) => state.deleteReading);

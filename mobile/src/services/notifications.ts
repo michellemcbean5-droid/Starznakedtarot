@@ -43,10 +43,10 @@ export async function initializeNotifications(): Promise<void> {
  */
 export async function scheduleDailyTarotNotification(time: Date): Promise<string | null> {
   try {
-    const trigger = {
+    const trigger: Notifications.NotificationTriggerInput = {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: time.getHours(),
       minute: time.getMinutes(),
-      repeats: true,
     };
 
     const identifier = await Notifications.scheduleNotificationAsync({
@@ -77,10 +77,10 @@ export async function scheduleWeeklyHoroscopeNotification(): Promise<string | nu
         data: { type: 'weekly_horoscope', screen: 'Horoscope' },
       },
       trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
         weekday: 1, // Monday
         hour: 8,
         minute: 0,
-        repeats: true,
       },
     });
 

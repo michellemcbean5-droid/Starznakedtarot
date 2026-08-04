@@ -8,7 +8,8 @@ import {
   Animated,
   Vibration,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -20,7 +21,7 @@ import { canSaveMoreReadings } from '@/monetization/subscription';
 import { sendReadingSavedNotification } from '@/services/notifications';
 
 export default function NewReadingScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const route = useRoute();
   const { spreadType, question, mood } = route.params as {
     spreadType: SpreadType;

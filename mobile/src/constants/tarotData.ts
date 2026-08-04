@@ -1,3 +1,5 @@
+import type { TarotCard, SpreadConfig, SubscriptionPlan, PromoCode, DailyHoroscope } from '@/types';
+
 export const TAROT_DECK: TarotCard[] = [
   // Major Arcana
   {

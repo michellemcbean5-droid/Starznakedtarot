@@ -1,9 +1,10 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing } from '@/constants/theme';
+import type { SpreadType } from '@/types';
 
 // Screens
 import HomeScreen from '@/screens/HomeScreen';
@@ -28,11 +29,16 @@ export type RootStackParamList = {
   Onboarding: undefined;
   ReadingResult: { readingId: string };
   CardDetail: { cardId: number };
-  Subscription: { fromScreen?: string };
+  Subscription: { fromScreen?: string } | undefined;
   DreamInterpretation: undefined;
   Compatibility: undefined;
   SpreadSelection: undefined;
   Settings: undefined;
+  DailyCard: undefined;
+  NewReading: { spreadType?: SpreadType; question?: string; mood?: string };
+  // Tab routes accessible from stack (e.g. quick nav from HomeScreen)
+  HoroscopeTab: undefined;
+  JournalTab: undefined;
 };
 
 export type MainTabParamList = {
@@ -41,6 +47,12 @@ export type MainTabParamList = {
   HoroscopeTab: undefined;
   ProfileTab: undefined;
 };
+
+/** Typed navigation hook for all screens */
+export type AppNavigationProp = NativeStackNavigationProp<RootStackParamList>;
+export function useAppNavigation() {
+  return useNavigation<AppNavigationProp>();
+}
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
