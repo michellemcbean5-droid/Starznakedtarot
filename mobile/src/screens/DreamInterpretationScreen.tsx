@@ -8,7 +8,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -16,7 +16,7 @@ import { interpretDream } from '@/ai/huggingface';
 import { useFeatureAccess } from '@/hooks';
 
 export default function DreamInterpretationScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const hasAccess = useFeatureAccess('dream', 'pro');
 
   const [dreamText, setDreamText] = useState('');

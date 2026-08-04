@@ -6,8 +6,9 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
+  Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -22,7 +23,7 @@ import {
 } from '@/monetization/subscription';
 
 export default function SubscriptionScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const subscriptionTier = useAppStore((state) => state.subscriptionTier);
   const isPromoActive = useAppStore((state) => state.isPromoActive);
   const setSubscriptionTier = useAppStore((state) => state.setSubscriptionTier);
@@ -168,7 +169,7 @@ export default function SubscriptionScreen() {
               </View>
 
               <View style={styles.featuresList}>
-                {plan.features.map((feature, i) => (
+                {plan.features.map((feature: string, i: number) => (
                   <View key={i} style={styles.featureItem}>
                     <Ionicons
                       name="checkmark-circle"

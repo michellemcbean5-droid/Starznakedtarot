@@ -7,7 +7,7 @@ import {
   ScrollView,
   Dimensions,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -34,7 +34,7 @@ const ZODIAC_DATA: Record<string, { symbol: string; dates: string; element: stri
 };
 
 export default function HoroscopeScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const user = useAppStore((state) => state.user);
   const [selectedSign, setSelectedSign] = useState(user?.zodiacSign || 'Aries');
   const [activeTab, setActiveTab] = useState<'overview' | 'love' | 'career' | 'health'>('overview');
@@ -60,7 +60,8 @@ export default function HoroscopeScreen() {
 
       // Generate AI insight
       try {
-        const insight = await generateHoroscopeInsight(selectedSign, activeTab);
+        const focusParam = activeTab === 'overview' ? 'general' : activeTab;
+        const insight = await generateHoroscopeInsight(selectedSign, focusParam);
         setAiInsight(insight);
       } catch {
         setAiInsight('');

@@ -8,7 +8,7 @@ import {
   Animated,
   Dimensions,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -20,7 +20,7 @@ import { getCurrentPlan } from '@/monetization/subscription';
 const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const user = useAppStore((state) => state.user);
   const streakDays = useAppStore((state) => state.streakDays);
   const readings = useAppStore((state) => state.readings);
@@ -147,7 +147,7 @@ export default function HomeScreen() {
         {/* Affirmation */}
         <View style={styles.affirmationCard}>
           <Ionicons name="sparkles" size={20} color={Colors.accentGold} style={styles.affirmationIcon} />
-          <Text style={styles.affirmationText}>"{affirmation}"</Text>
+          <Text style={styles.affirmationText}>{'\u201C'}{affirmation}{'\u201D'}</Text>
         </View>
 
         {/* Recent Readings */}

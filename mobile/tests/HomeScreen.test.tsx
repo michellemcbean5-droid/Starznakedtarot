@@ -1,11 +1,18 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
 import { useAppStore } from '../src/store';
 
 // Mock navigation
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
+    navigate: jest.fn(),
+  }),
+}));
+
+// Mock typed navigation hook from @/navigation
+jest.mock('../src/navigation', () => ({
+  useAppNavigation: () => ({
     navigate: jest.fn(),
   }),
 }));

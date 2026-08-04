@@ -8,14 +8,14 @@ import {
   Switch,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { scheduleDailyTarotNotification, cancelAllNotifications } from '@/services/notifications';
 
 export default function SettingsScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const user = useAppStore((state) => state.user);
   const updateUser = useAppStore((state) => state.updateUser);
   const resetStore = useAppStore((state) => state.resetStore);

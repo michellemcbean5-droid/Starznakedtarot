@@ -7,14 +7,15 @@ import {
   ScrollView,
   Share,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { TAROT_DECK } from '@/constants/tarotData';
 
 export default function ReadingResultScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const route = useRoute();
   const { readingId } = route.params as { readingId: string };
 

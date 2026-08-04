@@ -6,14 +6,15 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { TAROT_DECK } from '@/constants/tarotData';
 
 export default function CardDetailScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const route = useRoute();
   const { cardId } = route.params as { cardId: number };
 
@@ -87,7 +88,7 @@ export default function CardDetailScreen() {
 
       {/* Keywords */}
       <View style={styles.keywordsContainer}>
-        {card.keywords.map((kw, i) => (
+        {card.keywords.map((kw: string, i: number) => (
           <View key={i} style={[styles.keywordTag, { backgroundColor: suitColor + '20' }]}>
             <Text style={[styles.keywordText, { color: suitColor }]}>{kw}</Text>
           </View>

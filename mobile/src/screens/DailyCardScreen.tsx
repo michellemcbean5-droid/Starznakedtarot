@@ -7,7 +7,7 @@ import {
   ScrollView,
   Animated,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -15,7 +15,7 @@ import { TAROT_DECK } from '@/constants/tarotData';
 import type { TarotCard } from '@/types';
 
 export default function DailyCardScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const [card, setCard] = useState<TarotCard | null>(null);
   const [isReversed, setIsReversed] = useState(false);
   const [revealed, setRevealed] = useState(false);

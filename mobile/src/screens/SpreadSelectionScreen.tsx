@@ -8,7 +8,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { SPREAD_CONFIGS } from '@/constants/tarotData';
@@ -17,7 +17,7 @@ import { canUseSpread, getUpgradePrompt } from '@/monetization/subscription';
 import type { SpreadType } from '@/types';
 
 export default function SpreadSelectionScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const [selectedSpread, setSelectedSpread] = useState<SpreadType | null>(null);
   const [question, setQuestion] = useState('');
   const [selectedMood, setSelectedMood] = useState('');
@@ -99,7 +99,7 @@ export default function SpreadSelectionScreen() {
                   <Text style={styles.spreadMetaText}>{spread.cardCount} cards</Text>
                 </View>
                 <View style={styles.spreadPositions}>
-                  {spread.positions.slice(0, 3).map((pos, i) => (
+                  {spread.positions.slice(0, 3).map((pos: string, i: number) => (
                     <Text key={i} style={styles.positionTag}>{pos}</Text>
                   ))}
                   {spread.positions.length > 3 && (

@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useAppNavigation } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -31,7 +31,7 @@ const ZODIAC_DATA: Record<string, { symbol: string; element: string }> = {
 };
 
 export default function CompatibilityScreen() {
-  const navigation = useNavigation();
+  const navigation = useAppNavigation();
   const hasAccess = useFeatureAccess('compatibility', 'pro');
 
   const [sign1, setSign1] = useState('Aries');
