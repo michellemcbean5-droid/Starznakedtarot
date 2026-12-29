@@ -22,7 +22,7 @@ const { width } = Dimensions.get('window');
 export default function HomeScreen() {
   const navigation = useNavigation();
   const user = useAppStore((state) => state.user);
-  const streakDays = useAppStore((state) => state.streakDays);
+  const dailyCardStreak = useAppStore((state) => state.dailyCardStreak);
   const readings = useAppStore((state) => state.readings);
   const subscriptionTier = useAppStore((state) => state.subscriptionTier);
 
@@ -66,7 +66,15 @@ export default function HomeScreen() {
             </View>
             <View style={styles.streakBadge}>
               <Ionicons name="flame" size={16} color={Colors.accentGold} />
-              <Text style={styles.streakText}>{streakDays} day streak</Text>
+              <Text style={styles.streakText}>
+                {dailyCardStreak} {dailyCardStreak === 1 ? 'day' : 'days'}
+              </Text>
+              <Ionicons
+                name="star"
+                size={12}
+                color={Colors.accentGold}
+                style={styles.streakStar}
+              />
             </View>
           </View>
 
@@ -275,6 +283,9 @@ const styles = StyleSheet.create({
     color: Colors.accentGold,
     marginLeft: Spacing.xs,
     fontWeight: '600',
+  },
+  streakStar: {
+    marginLeft: Spacing.xs,
   },
   dailyCardContainer: {
     marginTop: Spacing.md,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
@@ -18,12 +20,14 @@ import { TAROT_DECK, SPREAD_CONFIGS } from '@/constants/tarotData';
 import { useAppStore } from '@/store';
 import { generateTarotInterpretation } from '@/ai/huggingface';
 import type { DrawnCard, TarotReading, SpreadType } from '@/types';
-import { canSaveMoreReadings } from '@/monetization/subscription';
+import { canSaveMoreReadings, getUpgradePrompt } from '@/monetization/subscription';
 import { sendReadingSavedNotification } from '@/services/notifications';
 import { shuffleArray } from '@/utils/daily';
+import ListenButton from '@/components/ListenButton';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 export default function NewReadingScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute();
   const { spreadType, question, mood } = route.params as {
     spreadType: SpreadType;
@@ -32,6 +36,7 @@ export default function NewReadingScreen() {
   };
 
   const addReading = useAppStore((state) => state.addReading);
+  const updateReading = useAppStore((state) => state.updateReading);
   const [cards, setCards] = useState<DrawnCard[]>([]);
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isRevealing, setIsRevealing] = useState(false);
@@ -40,6 +45,8 @@ export default function NewReadingScreen() {
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [readingComplete, setReadingComplete] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [journalFull, setJournalFull] = useState(false);
+  const savedReadingIdRef = useRef<string | null>(null);
 
   const spreadConfig = SPREAD_CONFIGS.find((s) => s.type === spreadType);
   const cardCount = spreadConfig?.cardCount || 1;
@@ -63,6 +70,8 @@ export default function NewReadingScreen() {
     setIsRevealing(true);
     setReadingComplete(false);
     setSaved(false);
+    setJournalFull(false);
+    savedReadingIdRef.current = null;
     setInterpretation('');
     setAiInterpretation('');
 
@@ -103,6 +112,47 @@ export default function NewReadingScreen() {
     }
   };
 
+  /**
+   * Save the completed reading to the journal. Respects the saved-readings
+   * limit for the user's tier (canSaveMoreReadings); when the journal is full
+   * the reading is not saved and the UI surfaces an UpgradePrompt instead.
+   * If the reading was already saved, a late-arriving AI interpretation is
+   * merged into the saved entry.
+   */
+  const persistReading = (localInterp: string, aiInterp?: string): boolean => {
+    if (savedReadingIdRef.current) {
+      if (aiInterp) {
+        updateReading(savedReadingIdRef.current, { aiInterpretation: aiInterp });
+      }
+      return true;
+    }
+
+    if (!canSaveMoreReadings()) {
+      setJournalFull(true);
+      return false;
+    }
+
+    const reading: TarotReading = {
+      id: `reading-${Date.now()}`,
+      timestamp: Date.now(),
+      spreadType,
+      cards,
+      interpretation: localInterp,
+      aiInterpretation: aiInterp || undefined,
+      question,
+      mood,
+      isFavorite: false,
+      source: 'spread',
+    };
+
+    addReading(reading);
+    savedReadingIdRef.current = reading.id;
+    setSaved(true);
+    setJournalFull(false);
+    sendReadingSavedNotification();
+    return true;
+  };
+
   const completeReading = async () => {
     setIsRevealing(false);
     setReadingComplete(true);
@@ -115,6 +165,9 @@ export default function NewReadingScreen() {
     // (card views no longer consume fadeAnim once revealing is done).
     fadeAnim.setValue(0);
     scaleAnim.setValue(0.8);
+
+    // Every completed reading is saved to the journal automatically.
+    persistReading(localInterp);
 
     // Generate AI interpretation
     setIsGeneratingAI(true);
@@ -129,6 +182,10 @@ export default function NewReadingScreen() {
         mood
       );
       setAiInterpretation(aiResult);
+      // Merge the AI insight into the journal entry saved above.
+      if (aiResult) {
+        persistReading(localInterp, aiResult);
+      }
     } catch (error) {
       console.warn('AI interpretation failed:', error);
     } finally {
@@ -151,33 +208,9 @@ export default function NewReadingScreen() {
   };
 
   const saveReading = () => {
-    if (!canSaveMoreReadings()) {
-      Alert.alert(
-        'Reading Limit Reached',
-        'Your plan has reached its saved-reading limit. Upgrade to save more readings to your journal.',
-        [
-          { text: 'Not Now', style: 'cancel' },
-          { text: 'Upgrade', onPress: () => navigation.navigate('Subscription') },
-        ]
-      );
-      return;
-    }
-
-    const reading: TarotReading = {
-      id: `reading-${Date.now()}`,
-      timestamp: Date.now(),
-      spreadType,
-      cards,
-      interpretation,
-      aiInterpretation: aiInterpretation || undefined,
-      question,
-      mood,
-      isFavorite: false,
-    };
-
-    addReading(reading);
-    setSaved(true);
-    sendReadingSavedNotification();
+    // Readings auto-save on completion; this covers the case where the
+    // journal was full at completion time and space has since freed up.
+    persistReading(interpretation, aiInterpretation || undefined);
   };
 
   const shareReading = async () => {
@@ -323,6 +356,15 @@ export default function NewReadingScreen() {
             ) : null}
           </View>
 
+          {/* Listen — voice-read the reading aloud */}
+          <View style={styles.listenRow}>
+            <ListenButton
+              text={[interpretation, aiInterpretation]}
+              label="Listen to Your Reading"
+              fullWidth
+            />
+          </View>
+
           {/* Action Buttons */}
           <View style={styles.actionButtons}>
             <TouchableOpacity
@@ -353,6 +395,20 @@ export default function NewReadingScreen() {
               <Text style={styles.actionButtonText}>Home</Text>
             </TouchableOpacity>
           </View>
+
+          {/* Journal full — saving is gated by the tier's saved-readings limit */}
+          {journalFull && !saved &&
+            (() => {
+              const prompt = getUpgradePrompt('reading');
+              return (
+                <UpgradePrompt
+                  title={prompt.title}
+                  message={`${prompt.message} This reading could not be saved because your journal is full.`}
+                  cta={prompt.cta}
+                  onUpgrade={() => navigation.navigate('Subscription')}
+                />
+              );
+            })()}
         </Animated.View>
       )}
 
@@ -571,6 +627,9 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.textSecondary,
     lineHeight: 24,
+  },
+  listenRow: {
+    marginTop: Spacing.lg,
   },
   actionButtons: {
     flexDirection: 'row',

@@ -51,6 +51,30 @@ jest.mock('expo-linear-gradient', () => {
   };
 });
 
+jest.mock('expo-speech', () => ({
+  speak: jest.fn(),
+  stop: jest.fn(),
+  isSpeakingAsync: jest.fn(() => Promise.resolve(false)),
+  getAvailableVoicesAsync: jest.fn(() => Promise.resolve([])),
+}));
+
+// Mock vector icons so screen tests don't load the expo-font/expo-asset
+// native chain (unavailable under Jest).
+jest.mock('@expo/vector-icons', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MockIcon = (props: object) => React.createElement(View, props);
+  return {
+    Ionicons: MockIcon,
+    MaterialIcons: MockIcon,
+    MaterialCommunityIcons: MockIcon,
+    FontAwesome: MockIcon,
+    createIconSet: () => MockIcon,
+    createIconSetFromFontello: () => MockIcon,
+    createIconSetFromIcoMoon: () => MockIcon,
+  };
+});
+
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
   getItem: jest.fn(() => Promise.resolve(null)),

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,25 +8,66 @@ import {
   Animated,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
-import type { TarotCard } from '@/types';
+import { useAppStore } from '@/store';
+import { canSaveMoreReadings, getUpgradePrompt } from '@/monetization/subscription';
+import ListenButton from '@/components/ListenButton';
+import UpgradePrompt from '@/components/UpgradePrompt';
+import type { TarotCard, TarotReading } from '@/types';
 import { getDailyCard } from '@/utils/daily';
 import { LoadingSpinner } from '@/components/LoadingSkeleton';
 
+function isSameLocalDay(timestamp: number, date: Date): boolean {
+  const d = new Date(timestamp);
+  return (
+    d.getFullYear() === date.getFullYear() &&
+    d.getMonth() === date.getMonth() &&
+    d.getDate() === date.getDate()
+  );
+}
+
 export default function DailyCardScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const dailyCardStreak = useAppStore((state) => state.dailyCardStreak);
+  const recordDailyCardDraw = useAppStore((state) => state.recordDailyCardDraw);
+  const addReading = useAppStore((state) => state.addReading);
+  const readings = useAppStore((state) => state.readings);
+
   const [card, setCard] = useState<TarotCard | null>(null);
   const [isReversed, setIsReversed] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [savedToJournal, setSavedToJournal] = useState(false);
+  const [journalFull, setJournalFull] = useState(false);
   const flipAnim = useState(new Animated.Value(0))[0];
+  const hasRecordedRef = useRef(false);
 
   useEffect(() => {
     const daily = getDailyCard();
     setCard(daily.card);
     setIsReversed(daily.isReversed);
+
+    // If today's card was already drawn earlier, reflect that in the UI.
+    const alreadyDrawn = readings.some(
+      (r) => r.source === 'daily' && isSameLocalDay(r.timestamp, new Date())
+    );
+    if (alreadyDrawn) {
+      setSavedToJournal(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const buildDailyInterpretation = (drawn: TarotCard, reversed: boolean): string => {
+    const meaning = reversed ? drawn.meaningReversed : drawn.meaningUpright;
+    const orientation = reversed ? 'reversed' : 'upright';
+    return (
+      `Your card of the day is ${drawn.name}, ${orientation}. ` +
+      `Keywords: ${drawn.keywords.join(', ')}. ${meaning} ${drawn.description}`
+    );
+  };
 
   const revealCard = () => {
     setRevealed(true);
@@ -36,6 +77,45 @@ export default function DailyCardScreen() {
       tension: 40,
       useNativeDriver: true,
     }).start();
+
+    if (!card || hasRecordedRef.current) return;
+    hasRecordedRef.current = true;
+
+    // Count today's draw toward the daily-card streak (persisted in the store).
+    recordDailyCardDraw();
+
+    // Save the daily reading to the journal (once per day), respecting the
+    // saved-readings limit for the user's tier.
+    const alreadySavedToday = readings.some(
+      (r) => r.source === 'daily' && isSameLocalDay(r.timestamp, new Date())
+    );
+    if (alreadySavedToday) {
+      setSavedToJournal(true);
+      return;
+    }
+    if (!canSaveMoreReadings()) {
+      setJournalFull(true);
+      return;
+    }
+
+    const reading: TarotReading = {
+      id: `daily-${new Date().toDateString()}`,
+      timestamp: Date.now(),
+      spreadType: 'single',
+      cards: [
+        {
+          ...card,
+          position: 0,
+          isReversed,
+          positionMeaning: 'Card of the Day',
+        },
+      ],
+      interpretation: buildDailyInterpretation(card, isReversed),
+      isFavorite: false,
+      source: 'daily',
+    };
+    addReading(reading);
+    setSavedToJournal(true);
   };
 
   const rotateY = flipAnim.interpolate({
@@ -59,6 +139,14 @@ export default function DailyCardScreen() {
       >
         <Text style={styles.headerTitle}>Daily Card</Text>
         <Text style={styles.headerDate}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
+        <View style={styles.streakBadge}>
+          <Ionicons name="flame" size={18} color={Colors.accentGold} />
+          <Text style={styles.streakText}>
+            {dailyCardStreak} {dailyCardStreak === 1 ? 'day' : 'days'}
+          </Text>
+          <Ionicons name="star" size={14} color={Colors.accentGold} />
+          <Text style={styles.streakLabel}>Daily Streak</Text>
+        </View>
       </LinearGradient>
 
       <View style={styles.content}>
@@ -128,6 +216,28 @@ export default function DailyCardScreen() {
                 </View>
               )}
 
+              <View style={styles.listenRow}>
+                <ListenButton
+                  text={buildDailyInterpretation(card, isReversed)}
+                  label="Listen to Your Card"
+                  fullWidth
+                />
+              </View>
+
+              {savedToJournal && (
+                <View style={styles.savedRow}>
+                  <Ionicons name="book" size={16} color={Colors.success} />
+                  <Text style={styles.savedText}>Saved to your Reading Journal</Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      navigation.navigate('MainTabs', { screen: 'JournalTab' })
+                    }
+                  >
+                    <Text style={styles.viewJournalText}>View Journal</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               <TouchableOpacity
                 style={styles.actionButton}
                 onPress={() => navigation.navigate('CardDetail', { cardId: card.id })}
@@ -138,6 +248,19 @@ export default function DailyCardScreen() {
                 <Ionicons name="arrow-forward" size={18} color={Colors.textPrimary} />
               </TouchableOpacity>
             </View>
+
+            {journalFull &&
+              (() => {
+                const prompt = getUpgradePrompt('reading');
+                return (
+                  <UpgradePrompt
+                    title={prompt.title}
+                    message={`${prompt.message} Today's card could not be added to your journal because it is full.`}
+                    cta={prompt.cta}
+                    onUpgrade={() => navigation.navigate('Subscription')}
+                  />
+                );
+              })()}
           </Animated.View>
         )}
       </View>
@@ -164,6 +287,48 @@ const styles = StyleSheet.create({
     ...Typography.body,
     color: Colors.textSecondary,
     marginTop: Spacing.xs,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.backgroundElevated,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    marginTop: Spacing.md,
+    ...Shadows.small,
+  },
+  streakText: {
+    ...Typography.bodySmall,
+    color: Colors.accentGold,
+    fontWeight: '700',
+    marginLeft: Spacing.xs,
+    marginRight: Spacing.xs,
+  },
+  streakLabel: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
+    marginLeft: Spacing.xs,
+    fontWeight: '600',
+  },
+  listenRow: {
+    marginBottom: Spacing.lg,
+  },
+  savedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.lg,
+  },
+  savedText: {
+    ...Typography.bodySmall,
+    color: Colors.success,
+    marginLeft: Spacing.xs,
+    flex: 1,
+  },
+  viewJournalText: {
+    ...Typography.bodySmall,
+    color: Colors.primaryLight,
+    fontWeight: '600',
   },
   content: {
     padding: Layout.screenPadding,

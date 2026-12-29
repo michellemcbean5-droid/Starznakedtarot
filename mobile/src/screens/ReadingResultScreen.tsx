@@ -12,6 +12,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
+import ListenButton from '@/components/ListenButton';
 
 export default function ReadingResultScreen() {
   const navigation = useNavigation();
@@ -176,6 +177,17 @@ export default function ReadingResultScreen() {
         <Text style={styles.sectionTitle}>Interpretation</Text>
         <View style={styles.interpretationCard}>
           <Text style={styles.interpretationText}>{reading.interpretation}</Text>
+        </View>
+        <View style={styles.listenRow}>
+          <ListenButton
+            text={
+              reading.aiInterpretation
+                ? [reading.interpretation, `AI-Powered Insight. ${reading.aiInterpretation}`]
+                : reading.interpretation
+            }
+            label="Listen to Your Reading"
+            fullWidth
+          />
         </View>
       </View>
 
@@ -379,6 +391,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     padding: Spacing.lg,
     ...Shadows.small,
+  },
+  listenRow: {
+    marginTop: Spacing.md,
   },
   interpretationText: {
     ...Typography.body,

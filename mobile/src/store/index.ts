@@ -22,6 +22,7 @@ interface AppStore {
   deleteReading: (id: string) => void;
   toggleFavorite: (id: string) => void;
   updateReadingNotes: (id: string, notes: string) => void;
+  updateReading: (id: string, updates: Partial<TarotReading>) => void;
 
   // Subscription
   subscriptionTier: SubscriptionTier;
@@ -57,6 +58,11 @@ interface AppStore {
   streakDays: number;
   lastActiveDate: string | null;
   updateStreak: () => void;
+
+  // Daily Card Streak
+  dailyCardStreak: number;
+  lastDailyCardDate: string | null;
+  recordDailyCardDraw: () => void;
 
   // Referrals
   referralCount: number;
@@ -113,6 +119,12 @@ export const useAppStore = create<AppStore>()(
         set((state) => ({
           readings: state.readings.map((r) =>
             r.id === id ? { ...r, notes } : r
+          ),
+        })),
+      updateReading: (id, updates) =>
+        set((state) => ({
+          readings: state.readings.map((r) =>
+            r.id === id ? { ...r, ...updates } : r
           ),
         })),
 
@@ -183,6 +195,28 @@ export const useAppStore = create<AppStore>()(
         }
       },
 
+      // Daily Card Streak — counts consecutive days the user draws a daily card.
+      // Uses the local calendar date so the streak matches the user's day.
+      dailyCardStreak: 0,
+      lastDailyCardDate: null,
+      recordDailyCardDraw: () => {
+        const now = new Date();
+        const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const { lastDailyCardDate, dailyCardStreak } = get();
+
+        if (lastDailyCardDate === today) return;
+
+        const yesterdayDate = new Date(now);
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterdayStr = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+        if (lastDailyCardDate === yesterdayStr) {
+          set({ dailyCardStreak: dailyCardStreak + 1, lastDailyCardDate: today });
+        } else {
+          set({ dailyCardStreak: 1, lastDailyCardDate: today });
+        }
+      },
+
       // Referrals
       referralCount: 0,
       incrementReferralCount: () =>
@@ -204,6 +238,8 @@ export const useAppStore = create<AppStore>()(
           hasCompletedOnboarding: false,
           streakDays: 0,
           lastActiveDate: null,
+          dailyCardStreak: 0,
+          lastDailyCardDate: null,
           referralCount: 0,
         }),
     }),
@@ -223,6 +259,8 @@ export const useAppStore = create<AppStore>()(
         hasCompletedOnboarding: state.hasCompletedOnboarding,
         streakDays: state.streakDays,
         lastActiveDate: state.lastActiveDate,
+        dailyCardStreak: state.dailyCardStreak,
+        lastDailyCardDate: state.lastDailyCardDate,
         referralCount: state.referralCount,
       }),
     }
@@ -232,6 +270,7 @@ export const useAppStore = create<AppStore>()(
 // Selectors
 export const selectUser = (state: AppStore) => state.user;
 export const selectReadings = (state: AppStore) => state.readings;
+export const selectDailyCardStreak = (state: AppStore) => state.dailyCardStreak;
 export const selectSubscriptionTier = (state: AppStore) => state.subscriptionTier;
 export const selectIsPremium = (state: AppStore) =>
   state.subscriptionTier !== 'free' || state.isPromoActive;

@@ -17,6 +17,8 @@ describe('Store - Zustand State Management', () => {
       hasCompletedOnboarding: false,
       streakDays: 0,
       lastActiveDate: null,
+      dailyCardStreak: 0,
+      lastDailyCardDate: null,
       referralCount: 0,
     });
   });
@@ -123,6 +125,66 @@ describe('Store - Zustand State Management', () => {
       useAppStore.getState().updateStreak();
       expect(useAppStore.getState().streakDays).toBe(1);
       expect(useAppStore.getState().lastActiveDate).toBe(new Date().toISOString().split('T')[0]);
+    });
+  });
+
+  describe('Daily Card Streak', () => {
+    const localDateStr = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    it('starts at 1 on the first daily card draw', () => {
+      useAppStore.getState().recordDailyCardDraw();
+      expect(useAppStore.getState().dailyCardStreak).toBe(1);
+      expect(useAppStore.getState().lastDailyCardDate).toBe(localDateStr(new Date()));
+    });
+
+    it('does not double-count a second draw on the same day', () => {
+      useAppStore.getState().recordDailyCardDraw();
+      useAppStore.getState().recordDailyCardDraw();
+      expect(useAppStore.getState().dailyCardStreak).toBe(1);
+    });
+
+    it('increments when the previous draw was yesterday', () => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      useAppStore.setState({
+        dailyCardStreak: 4,
+        lastDailyCardDate: localDateStr(yesterday),
+      });
+      useAppStore.getState().recordDailyCardDraw();
+      expect(useAppStore.getState().dailyCardStreak).toBe(5);
+      expect(useAppStore.getState().lastDailyCardDate).toBe(localDateStr(new Date()));
+    });
+
+    it('resets to 1 after a missed day', () => {
+      const threeDaysAgo = new Date();
+      threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+      useAppStore.setState({
+        dailyCardStreak: 9,
+        lastDailyCardDate: localDateStr(threeDaysAgo),
+      });
+      useAppStore.getState().recordDailyCardDraw();
+      expect(useAppStore.getState().dailyCardStreak).toBe(1);
+    });
+  });
+
+  describe('Reading updates (journal)', () => {
+    it('merges updates into a saved reading (e.g. late AI interpretation)', () => {
+      const reading = {
+        id: 'reading-1',
+        timestamp: Date.now(),
+        spreadType: 'three-card' as const,
+        cards: [{ ...TAROT_DECK[0], position: 0, isReversed: false, positionMeaning: 'Past' }],
+        interpretation: 'Local interpretation',
+        isFavorite: false,
+        source: 'spread' as const,
+      };
+      useAppStore.getState().addReading(reading);
+      useAppStore.getState().updateReading('reading-1', { aiInterpretation: 'AI insight' });
+      const saved = useAppStore.getState().readings[0];
+      expect(saved.interpretation).toBe('Local interpretation');
+      expect(saved.aiInterpretation).toBe('AI insight');
+      expect(saved.source).toBe('spread');
     });
   });
 

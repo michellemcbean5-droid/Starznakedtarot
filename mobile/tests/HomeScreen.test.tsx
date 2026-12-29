@@ -34,6 +34,7 @@ describe('HomeScreen', () => {
       readings: [],
       subscriptionTier: 'free',
       streakDays: 3,
+      dailyCardStreak: 3,
     });
   });
 
@@ -44,7 +45,8 @@ describe('HomeScreen', () => {
 
   it('renders streak badge', () => {
     render(<HomeScreen />);
-    expect(screen.getByText('3 day streak')).toBeTruthy();
+    // Badge shows the daily-card streak (flame/star motif beside the count).
+    expect(screen.getByText('3 days')).toBeTruthy();
   });
 
   it('renders daily card section', () => {

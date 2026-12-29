@@ -25,6 +25,8 @@ export interface TarotReading {
   mood?: string;
   isFavorite: boolean;
   notes?: string;
+  /** Where the reading came from: the daily card draw or a spread flow. */
+  source?: 'daily' | 'spread';
 }
 
 export interface DrawnCard extends TarotCard {

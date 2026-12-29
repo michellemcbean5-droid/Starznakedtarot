@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,26 +24,25 @@ import SpreadSelectionScreen from '@/screens/SpreadSelectionScreen';
 
 import { useAppStore } from '@/store';
 import type { SpreadType } from '@/types';
+export type MainTabParamList = {
+  HomeTab: undefined;
+  JournalTab: undefined;
+  HoroscopeTab: undefined;
+  ProfileTab: undefined;
+};
 
 export type RootStackParamList = {
-  MainTabs: undefined;
+  MainTabs: NavigatorScreenParams<MainTabParamList> | undefined;
   Onboarding: undefined;
+  DailyCard: undefined;
+  NewReading: { spreadType: SpreadType; question?: string; mood?: string };
   ReadingResult: { readingId: string };
   CardDetail: { cardId: number };
   Subscription: { fromScreen?: string } | undefined;
   DreamInterpretation: undefined;
   Compatibility: undefined;
   SpreadSelection: undefined;
-  NewReading: { spreadType: SpreadType; question?: string; mood?: string };
-  DailyCard: undefined;
   Settings: undefined;
-};
-
-export type MainTabParamList = {
-  HomeTab: undefined;
-  JournalTab: undefined;
-  HoroscopeTab: undefined;
-  ProfileTab: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -137,6 +137,16 @@ export default function Navigation() {
           name="MainTabs"
           component={MainTabs}
           options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="DailyCard"
+          component={DailyCardScreen}
+          options={{ title: 'Daily Card' }}
+        />
+        <Stack.Screen
+          name="NewReading"
+          component={NewReadingScreen}
+          options={{ title: 'Your Reading' }}
         />
         <Stack.Screen
           name="ReadingResult"
