@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,25 +14,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
 import { HOROSCOPE_TEMPLATES, ZODIAC_SIGNS } from '@/constants/tarotData';
+import { ZODIAC_DATA } from '@/constants/zodiac';
 import { generateHoroscopeInsight } from '@/ai/huggingface';
 import type { DailyHoroscope } from '@/types';
 
 const { width } = Dimensions.get('window');
-
-const ZODIAC_DATA: Record<string, { symbol: string; dates: string; element: string }> = {
-  Aries: { symbol: '♈', dates: 'Mar 21 - Apr 19', element: 'Fire' },
-  Taurus: { symbol: '♉', dates: 'Apr 20 - May 20', element: 'Earth' },
-  Gemini: { symbol: '♊', dates: 'May 21 - Jun 20', element: 'Air' },
-  Cancer: { symbol: '♋', dates: 'Jun 21 - Jul 22', element: 'Water' },
-  Leo: { symbol: '♌', dates: 'Jul 23 - Aug 22', element: 'Fire' },
-  Virgo: { symbol: '♍', dates: 'Aug 23 - Sep 22', element: 'Earth' },
-  Libra: { symbol: '♎', dates: 'Sep 23 - Oct 22', element: 'Air' },
-  Scorpio: { symbol: '♏', dates: 'Oct 23 - Nov 21', element: 'Water' },
-  Sagittarius: { symbol: '♐', dates: 'Nov 22 - Dec 21', element: 'Fire' },
-  Capricorn: { symbol: '♑', dates: 'Dec 22 - Jan 19', element: 'Earth' },
-  Aquarius: { symbol: '♒', dates: 'Jan 20 - Feb 18', element: 'Air' },
-  Pisces: { symbol: '♓', dates: 'Feb 19 - Mar 20', element: 'Water' },
-};
 
 export default function HoroscopeScreen() {
   const navigation = useNavigation();
@@ -46,7 +33,7 @@ export default function HoroscopeScreen() {
 
   useEffect(() => {
     loadHoroscope();
-  }, [selectedSign]);
+  }, [selectedSign, activeTab]);
 
   const loadHoroscope = async () => {
     setLoading(true);
@@ -58,9 +45,10 @@ export default function HoroscopeScreen() {
       };
       setHoroscope(dailyHoroscope);
 
-      // Generate AI insight
+      // Generate AI insight ('overview' tab uses the 'general' AI focus)
       try {
-        const insight = await generateHoroscopeInsight(selectedSign, activeTab);
+        const focus = activeTab === 'overview' ? 'general' : activeTab;
+        const insight = await generateHoroscopeInsight(selectedSign, focus);
         setAiInsight(insight);
       } catch {
         setAiInsight('');
@@ -110,6 +98,9 @@ export default function HoroscopeScreen() {
               key={sign}
               style={[styles.zodiacButton, isSelected && styles.zodiacButtonSelected]}
               onPress={() => setSelectedSign(sign)}
+              accessibilityRole="button"
+              accessibilityLabel={`${sign}${isSelected ? ', selected' : ''}`}
+              accessibilityState={{ selected: isSelected }}
             >
               <Text style={[styles.zodiacSymbol, isSelected && styles.zodiacSymbolSelected]}>
                 {data?.symbol}
@@ -161,6 +152,9 @@ export default function HoroscopeScreen() {
             key={tab}
             style={[styles.tab, activeTab === tab && styles.tabActive]}
             onPress={() => setActiveTab(tab)}
+            accessibilityRole="tab"
+            accessibilityLabel={`${tab} horoscope`}
+            accessibilityState={{ selected: activeTab === tab }}
           >
             <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -175,6 +169,14 @@ export default function HoroscopeScreen() {
       </View>
 
       {/* AI Insight */}
+      {loading && !aiInsight && (
+        <View style={styles.aiCard}>
+          <View style={styles.aiHeader}>
+            <ActivityIndicator size="small" color={Colors.primaryLight} />
+            <Text style={styles.aiTitle}>Consulting the stars…</Text>
+          </View>
+        </View>
+      )}
       {aiInsight && (
         <View style={styles.aiCard}>
           <View style={styles.aiHeader}>

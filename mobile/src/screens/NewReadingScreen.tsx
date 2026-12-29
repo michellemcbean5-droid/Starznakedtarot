@@ -7,6 +7,8 @@ import {
   ScrollView,
   Animated,
   Vibration,
+  Share,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +20,7 @@ import { generateTarotInterpretation } from '@/ai/huggingface';
 import type { DrawnCard, TarotReading, SpreadType } from '@/types';
 import { canSaveMoreReadings } from '@/monetization/subscription';
 import { sendReadingSavedNotification } from '@/services/notifications';
+import { shuffleArray } from '@/utils/daily';
 
 export default function NewReadingScreen() {
   const navigation = useNavigation();
@@ -45,7 +48,7 @@ export default function NewReadingScreen() {
   const scaleAnim = useState(new Animated.Value(0.8))[0];
 
   const shuffleDeck = useCallback(() => {
-    const shuffled = [...TAROT_DECK].sort(() => Math.random() - 0.5);
+    const shuffled = shuffleArray(TAROT_DECK);
     const selected = shuffled.slice(0, cardCount);
 
     const drawnCards: DrawnCard[] = selected.map((card, index) => ({
@@ -70,6 +73,27 @@ export default function NewReadingScreen() {
     shuffleDeck();
   }, [shuffleDeck]);
 
+  // Animate each newly revealed card in. Previously fadeAnim stayed at 0
+  // until the reading completed, leaving the current card invisible.
+  useEffect(() => {
+    if (!isRevealing) return;
+    fadeAnim.setValue(0);
+    scaleAnim.setValue(0.8);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        friction: 8,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [currentCardIndex, isRevealing, fadeAnim, scaleAnim]);
+
   const revealNextCard = () => {
     if (currentCardIndex < cards.length - 1) {
       setCurrentCardIndex((prev) => prev + 1);
@@ -86,6 +110,11 @@ export default function NewReadingScreen() {
     // Generate local interpretation
     const localInterp = generateLocalInterpretation(cards, question, mood);
     setInterpretation(localInterp);
+
+    // Restart the fade so the interpretation panel animates in
+    // (card views no longer consume fadeAnim once revealing is done).
+    fadeAnim.setValue(0);
+    scaleAnim.setValue(0.8);
 
     // Generate AI interpretation
     setIsGeneratingAI(true);
@@ -123,6 +152,14 @@ export default function NewReadingScreen() {
 
   const saveReading = () => {
     if (!canSaveMoreReadings()) {
+      Alert.alert(
+        'Reading Limit Reached',
+        'Your plan has reached its saved-reading limit. Upgrade to save more readings to your journal.',
+        [
+          { text: 'Not Now', style: 'cancel' },
+          { text: 'Upgrade', onPress: () => navigation.navigate('Subscription') },
+        ]
+      );
       return;
     }
 
@@ -143,8 +180,21 @@ export default function NewReadingScreen() {
     sendReadingSavedNotification();
   };
 
-  const shareReading = () => {
-    // Share functionality would be implemented here
+  const shareReading = async () => {
+    try {
+      const cardLines = cards
+        .map(
+          (c) =>
+            `${c.positionMeaning}: ${c.name}${c.isReversed ? ' (Reversed)' : ''}`
+        )
+        .join('\n');
+      await Share.share({
+        message: `My ${spreadConfig?.name || 'tarot'} reading from Starz Naked Tarot:\n\n${cardLines}\n\n${interpretation}`,
+        title: 'My Tarot Reading',
+      });
+    } catch (error) {
+      console.warn('Share failed:', error);
+    }
   };
 
   return (
@@ -220,7 +270,14 @@ export default function NewReadingScreen() {
 
       {/* Reveal Button */}
       {isRevealing && (
-        <TouchableOpacity style={styles.revealButton} onPress={revealNextCard}>
+        <TouchableOpacity
+          style={styles.revealButton}
+          onPress={revealNextCard}
+          accessibilityRole="button"
+          accessibilityLabel={
+            currentCardIndex < cards.length - 1 ? 'Reveal next card' : 'Complete reading'
+          }
+        >
           <Text style={styles.revealButtonText}>
             {currentCardIndex < cards.length - 1 ? 'Reveal Next Card' : 'Complete Reading'}
           </Text>

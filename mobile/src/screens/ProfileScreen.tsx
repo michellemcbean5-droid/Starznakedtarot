@@ -37,6 +37,10 @@ export default function ProfileScreen() {
   const favoriteReadings = readings.filter((r) => r.isFavorite).length;
 
   const handleSaveProfile = () => {
+    if (!name.trim()) {
+      Alert.alert('Name Required', 'Please enter your name before saving.');
+      return;
+    }
     updateUser({
       name: name.trim(),
       zodiacSign: selectedSign,
@@ -136,7 +140,11 @@ export default function ProfileScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Profile</Text>
-          <TouchableOpacity onPress={() => isEditing ? handleSaveProfile() : setIsEditing(true)}>
+          <TouchableOpacity
+            onPress={() => isEditing ? handleSaveProfile() : setIsEditing(true)}
+            accessibilityRole="button"
+            accessibilityLabel={isEditing ? 'Save profile' : 'Edit profile'}
+          >
             <Text style={styles.editButton}>{isEditing ? 'Save' : 'Edit'}</Text>
           </TouchableOpacity>
         </View>
@@ -170,6 +178,9 @@ export default function ProfileScreen() {
                       selectedSign === sign && styles.zodiacOptionSelected,
                     ]}
                     onPress={() => setSelectedSign(sign)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Zodiac sign: ${sign}`}
+                    accessibilityState={{ selected: selectedSign === sign }}
                   >
                     <Text
                       style={[
@@ -200,8 +211,16 @@ export default function ProfileScreen() {
             value={promoCode}
             onChangeText={setPromoCode}
             autoCapitalize="characters"
+            accessibilityLabel="Promo code"
           />
-          <TouchableOpacity style={styles.promoButton} onPress={handleApplyPromo}>
+          <TouchableOpacity
+            style={[styles.promoButton, !promoCode.trim() && styles.promoButtonDisabled]}
+            onPress={handleApplyPromo}
+            disabled={!promoCode.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Apply promo code"
+            accessibilityState={{ disabled: !promoCode.trim() }}
+          >
             <Text style={styles.promoButtonText}>Apply</Text>
           </TouchableOpacity>
         </View>
@@ -233,8 +252,16 @@ export default function ProfileScreen() {
             value={referralInput}
             onChangeText={setReferralInput}
             autoCapitalize="characters"
+            accessibilityLabel="Friend's referral code"
           />
-          <TouchableOpacity style={styles.promoButton} onPress={handleApplyReferral}>
+          <TouchableOpacity
+            style={[styles.promoButton, !referralInput.trim() && styles.promoButtonDisabled]}
+            onPress={handleApplyReferral}
+            disabled={!referralInput.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Apply referral code"
+            accessibilityState={{ disabled: !referralInput.trim() }}
+          >
             <Text style={styles.promoButtonText}>Apply</Text>
           </TouchableOpacity>
         </View>
@@ -422,6 +449,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
     borderRadius: BorderRadius.md,
+  },
+  promoButtonDisabled: {
+    opacity: 0.5,
   },
   promoButtonText: {
     ...Typography.button,

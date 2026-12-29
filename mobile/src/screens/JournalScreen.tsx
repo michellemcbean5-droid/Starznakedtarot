@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,6 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
-import { TAROT_DECK } from '@/constants/tarotData';
 
 export default function JournalScreen() {
   const navigation = useNavigation();
@@ -26,18 +25,22 @@ export default function JournalScreen() {
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [noteText, setNoteText] = useState('');
 
-  const filteredReadings = readings.filter((reading) => {
-    if (filter === 'favorites' && !reading.isFavorite) return false;
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      return (
-        reading.spreadType.toLowerCase().includes(query) ||
-        reading.cards.some((c) => c.name.toLowerCase().includes(query)) ||
-        (reading.question?.toLowerCase().includes(query) ?? false)
-      );
-    }
-    return true;
-  });
+  const filteredReadings = useMemo(
+    () =>
+      readings.filter((reading) => {
+        if (filter === 'favorites' && !reading.isFavorite) return false;
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          return (
+            reading.spreadType.toLowerCase().includes(query) ||
+            reading.cards.some((c) => c.name.toLowerCase().includes(query)) ||
+            (reading.question?.toLowerCase().includes(query) ?? false)
+          );
+        }
+        return true;
+      }),
+    [readings, filter, searchQuery]
+  );
 
   const handleDelete = (id: string) => {
     Alert.alert(
@@ -80,9 +83,14 @@ export default function JournalScreen() {
           placeholderTextColor={Colors.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
+          accessibilityLabel="Search readings"
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+          >
             <Ionicons name="close-circle" size={20} color={Colors.textMuted} />
           </TouchableOpacity>
         )}
@@ -93,6 +101,9 @@ export default function JournalScreen() {
         <TouchableOpacity
           style={[styles.filterTab, filter === 'all' && styles.filterTabActive]}
           onPress={() => setFilter('all')}
+          accessibilityRole="tab"
+          accessibilityLabel="All readings"
+          accessibilityState={{ selected: filter === 'all' }}
         >
           <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
             All
@@ -101,6 +112,9 @@ export default function JournalScreen() {
         <TouchableOpacity
           style={[styles.filterTab, filter === 'favorites' && styles.filterTabActive]}
           onPress={() => setFilter('favorites')}
+          accessibilityRole="tab"
+          accessibilityLabel="Favorite readings"
+          accessibilityState={{ selected: filter === 'favorites' }}
         >
           <Text style={[styles.filterText, filter === 'favorites' && styles.filterTextActive]}>
             Favorites
@@ -153,6 +167,11 @@ export default function JournalScreen() {
                   <TouchableOpacity
                     onPress={() => toggleFavorite(reading.id)}
                     style={styles.actionIcon}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      reading.isFavorite ? 'Remove from favorites' : 'Add to favorites'
+                    }
+                    accessibilityState={{ selected: reading.isFavorite }}
                   >
                     <Ionicons
                       name={reading.isFavorite ? 'heart' : 'heart-outline'}
@@ -163,6 +182,8 @@ export default function JournalScreen() {
                   <TouchableOpacity
                     onPress={() => handleDelete(reading.id)}
                     style={styles.actionIcon}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete reading"
                   >
                     <Ionicons name="trash-outline" size={22} color={Colors.error} />
                   </TouchableOpacity>
@@ -174,8 +195,8 @@ export default function JournalScreen() {
                 onPress={() => navigation.navigate('ReadingResult', { readingId: reading.id })}
               >
                 <View style={styles.cardsPreview}>
-                  {reading.cards.slice(0, 5).map((card, index) => (
-                    <View key={index} style={styles.miniCard}>
+                  {reading.cards.slice(0, 5).map((card) => (
+                    <View key={`${reading.id}-${card.id}`} style={styles.miniCard}>
                       <Text style={styles.miniCardText}>{card.name.slice(0, 2)}</Text>
                       {card.isReversed && (
                         <View style={styles.reversedIndicator}>

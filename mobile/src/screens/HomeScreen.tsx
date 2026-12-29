@@ -13,9 +13,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
-import { TAROT_DECK, DAILY_AFFIRMATIONS, DAILY_TAROT_TIPS } from '@/constants/tarotData';
+import { DAILY_AFFIRMATIONS, DAILY_TAROT_TIPS } from '@/constants/tarotData';
 import type { TarotCard } from '@/types';
-import { getCurrentPlan } from '@/monetization/subscription';
+import { getDailyCard, getDailySeed } from '@/utils/daily';
 
 const { width } = Dimensions.get('window');
 
@@ -25,7 +25,6 @@ export default function HomeScreen() {
   const streakDays = useAppStore((state) => state.streakDays);
   const readings = useAppStore((state) => state.readings);
   const subscriptionTier = useAppStore((state) => state.subscriptionTier);
-  const plan = getCurrentPlan();
 
   const [dailyCard, setDailyCard] = useState<TarotCard | null>(null);
   const [affirmation, setAffirmation] = useState('');
@@ -33,13 +32,11 @@ export default function HomeScreen() {
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
-    // Generate daily card based on date
-    const today = new Date().toDateString();
-    const seed = today.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const cardIndex = seed % TAROT_DECK.length;
-    setDailyCard(TAROT_DECK[cardIndex]);
+    // Daily card / affirmation / tip are deterministic per day
+    const { card } = getDailyCard();
+    const seed = getDailySeed();
+    setDailyCard(card);
 
-    // Random affirmation and tip
     setAffirmation(DAILY_AFFIRMATIONS[seed % DAILY_AFFIRMATIONS.length]);
     setTip(DAILY_TAROT_TIPS[seed % DAILY_TAROT_TIPS.length]);
 
@@ -78,6 +75,8 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.dailyCardContainer}
               onPress={() => navigation.navigate('CardDetail', { cardId: dailyCard.id })}
+              accessibilityRole="button"
+              accessibilityLabel={`Card of the day: ${dailyCard.name}. View details`}
             >
               <Text style={styles.dailyCardLabel}>✨ Card of the Day</Text>
               <View style={styles.dailyCard}>
@@ -105,6 +104,8 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.actionButton}
               onPress={() => navigation.navigate('SpreadSelection')}
+              accessibilityRole="button"
+              accessibilityLabel="New reading"
             >
               <View style={[styles.actionIcon, { backgroundColor: Colors.primary + '20' }]}>
                 <Ionicons name="shuffle" size={24} color={Colors.primaryLight} />
@@ -115,6 +116,8 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.actionButton}
               onPress={() => navigation.navigate('DailyCard')}
+              accessibilityRole="button"
+              accessibilityLabel="Daily card"
             >
               <View style={[styles.actionIcon, { backgroundColor: Colors.accentGold + '20' }]}>
                 <Ionicons name="sunny" size={24} color={Colors.accentGold} />
@@ -125,6 +128,8 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.actionButton}
               onPress={() => navigation.navigate('HoroscopeTab')}
+              accessibilityRole="button"
+              accessibilityLabel="Horoscope"
             >
               <View style={[styles.actionIcon, { backgroundColor: Colors.accentCyan + '20' }]}>
                 <Ionicons name="planet" size={24} color={Colors.accentCyan} />
@@ -135,6 +140,8 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={styles.actionButton}
               onPress={() => navigation.navigate('DreamInterpretation')}
+              accessibilityRole="button"
+              accessibilityLabel="Dream interpretation"
             >
               <View style={[styles.actionIcon, { backgroundColor: Colors.accentRose + '20' }]}>
                 <Ionicons name="moon" size={24} color={Colors.accentRose} />
@@ -147,7 +154,7 @@ export default function HomeScreen() {
         {/* Affirmation */}
         <View style={styles.affirmationCard}>
           <Ionicons name="sparkles" size={20} color={Colors.accentGold} style={styles.affirmationIcon} />
-          <Text style={styles.affirmationText}>"{affirmation}"</Text>
+          <Text style={styles.affirmationText}>{`"${affirmation}"`}</Text>
         </View>
 
         {/* Recent Readings */}
@@ -172,8 +179,8 @@ export default function HomeScreen() {
                   </Text>
                 </View>
                 <View style={styles.readingCards}>
-                  {reading.cards.slice(0, 3).map((card, i) => (
-                    <View key={i} style={styles.miniCard}>
+                  {reading.cards.slice(0, 3).map((card) => (
+                    <View key={`${reading.id}-${card.id}`} style={styles.miniCard}>
                       <Text style={styles.miniCardText}>{card.name.slice(0, 2)}</Text>
                     </View>
                   ))}
@@ -198,6 +205,8 @@ export default function HomeScreen() {
           <TouchableOpacity
             style={styles.upgradeBanner}
             onPress={() => navigation.navigate('Subscription')}
+            accessibilityRole="button"
+            accessibilityLabel="Unlock AI insights. Upgrade your plan"
           >
             <LinearGradient
               colors={[Colors.primaryDark, Colors.primary]}

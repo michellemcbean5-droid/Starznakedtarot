@@ -6,12 +6,12 @@ import {
   TouchableOpacity,
   ScrollView,
   Share,
+  Alert,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { useAppStore } from '@/store';
-import { TAROT_DECK } from '@/constants/tarotData';
 
 export default function ReadingResultScreen() {
   const navigation = useNavigation();
@@ -51,27 +51,59 @@ export default function ReadingResultScreen() {
   };
 
   const handleDelete = () => {
-    deleteReading(reading.id);
-    navigation.goBack();
+    // Confirm first — this screen previously deleted instantly,
+    // unlike JournalScreen which asks.
+    Alert.alert(
+      'Delete Reading',
+      'Are you sure you want to delete this reading?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            deleteReading(reading.id);
+            navigation.goBack();
+          },
+        },
+      ]
+    );
   };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Reading Details</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={() => toggleFavorite(reading.id)}>
+          <TouchableOpacity
+            onPress={() => toggleFavorite(reading.id)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              reading.isFavorite ? 'Remove from favorites' : 'Add to favorites'
+            }
+            accessibilityState={{ selected: reading.isFavorite }}
+          >
             <Ionicons
               name={reading.isFavorite ? 'heart' : 'heart-outline'}
               size={24}
               color={reading.isFavorite ? Colors.accentRose : Colors.textPrimary}
             />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleShare} style={styles.shareButton}>
+          <TouchableOpacity
+            onPress={handleShare}
+            style={styles.shareButton}
+            accessibilityRole="button"
+            accessibilityLabel="Share reading"
+          >
             <Ionicons name="share-outline" size={24} color={Colors.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -108,9 +140,11 @@ export default function ReadingResultScreen() {
         <Text style={styles.sectionTitle}>Cards Drawn</Text>
         {reading.cards.map((card, index) => (
           <TouchableOpacity
-            key={index}
+            key={card.id}
             style={styles.cardItem}
             onPress={() => navigation.navigate('CardDetail', { cardId: card.id })}
+            accessibilityRole="button"
+            accessibilityLabel={`${card.name}, ${card.positionMeaning}, ${card.isReversed ? 'reversed' : 'upright'}. View card details`}
           >
             <View style={styles.cardNumber}>
               <Text style={styles.cardNumberText}>{index + 1}</Text>

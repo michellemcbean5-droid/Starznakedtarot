@@ -7,6 +7,7 @@ import {
   ScrollView,
   Switch,
   Alert,
+  Share,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +38,39 @@ export default function SettingsScreen() {
       await scheduleDailyTarotNotification(time);
     } else {
       await cancelAllNotifications();
+    }
+  };
+
+  const REMINDER_TIME_PRESETS = ['06:00', '08:00', '12:00', '18:00', '20:00'];
+
+  // The Reminder Time row previously only showed an alert. Now tapping
+  // cycles through preset times and reschedules the daily reminder.
+  const handleCycleReminderTime = async () => {
+    const currentIndex = REMINDER_TIME_PRESETS.indexOf(reminderTime);
+    const nextTime =
+      REMINDER_TIME_PRESETS[(currentIndex + 1) % REMINDER_TIME_PRESETS.length];
+    setReminderTime(nextTime);
+    updateUser({ reminderTime: nextTime });
+
+    if (notificationsEnabled) {
+      const [hours, minutes] = nextTime.split(':').map(Number);
+      const time = new Date();
+      time.setHours(hours, minutes, 0, 0);
+      await cancelAllNotifications();
+      await scheduleDailyTarotNotification(time);
+    }
+    Alert.alert('Reminder Time', `Daily reminder set to ${nextTime}`);
+  };
+
+  const handleShareApp = async () => {
+    try {
+      await Share.share({
+        message:
+          'Discover your daily tarot guidance with Starz Naked Tarot — daily cards, AI-powered readings, horoscopes and dream interpretation!',
+        title: 'Starz Naked Tarot',
+      });
+    } catch (error) {
+      console.warn('Share failed:', error);
     }
   };
 
@@ -74,10 +108,7 @@ export default function SettingsScreen() {
           label: 'Reminder Time',
           type: 'value' as const,
           value: reminderTime,
-          onPress: () => {
-            // Time picker would be implemented here
-            Alert.alert('Reminder Time', 'Currently set to ' + reminderTime);
-          },
+          onPress: handleCycleReminderTime,
         },
         {
           icon: 'moon-outline',
@@ -105,9 +136,7 @@ export default function SettingsScreen() {
           icon: 'share-outline',
           label: 'Share App',
           type: 'action' as const,
-          onPress: () => {
-            // Share functionality
-          },
+          onPress: handleShareApp,
         },
         {
           icon: 'star-outline',
@@ -188,6 +217,12 @@ export default function SettingsScreen() {
                 ]}
                 onPress={item.type !== 'toggle' ? item.onPress : undefined}
                 disabled={item.type === 'toggle'}
+                accessibilityRole={item.type === 'toggle' ? undefined : 'button'}
+                accessibilityLabel={
+                  item.type === 'value'
+                    ? `${item.label}: ${item.value}`
+                    : item.label
+                }
               >
                 <View style={styles.settingLeft}>
                   <Ionicons

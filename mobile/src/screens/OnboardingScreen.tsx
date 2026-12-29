@@ -8,6 +8,8 @@ import {
   Animated,
   Dimensions,
   Image,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -87,7 +89,7 @@ export default function OnboardingScreen() {
     navigation.navigate('MainTabs');
   };
 
-  const handleScroll = (event: any) => {
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const step = Math.round(offsetX / width);
     if (step !== currentStep) {
@@ -119,7 +121,12 @@ export default function OnboardingScreen() {
             ]}
           />
         </View>
-        <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
+        <TouchableOpacity
+          onPress={handleSkip}
+          style={styles.skipButton}
+          accessibilityRole="button"
+          accessibilityLabel="Skip onboarding"
+        >
           <Text style={styles.skipText}>Skip</Text>
         </TouchableOpacity>
       </View>
@@ -134,8 +141,8 @@ export default function OnboardingScreen() {
         scrollEventThrottle={16}
         style={styles.scrollView}
       >
-        {ONBOARDING_STEPS.map((step, index) => (
-          <View key={index} style={styles.stepContainer}>
+        {ONBOARDING_STEPS.map((step) => (
+          <View key={step.title} style={styles.stepContainer}>
             <LinearGradient
               colors={[Colors.gradientStart, Colors.gradientMid, Colors.gradientEnd]}
               style={styles.iconContainer}
@@ -172,7 +179,14 @@ export default function OnboardingScreen() {
         </View>
 
         {/* Next Button */}
-        <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
+        <TouchableOpacity
+          style={styles.nextButton}
+          onPress={handleNext}
+          accessibilityRole="button"
+          accessibilityLabel={
+            currentStep === ONBOARDING_STEPS.length - 1 ? 'Get started' : 'Next step'
+          }
+        >
           <LinearGradient
             colors={[Colors.primary, Colors.primaryDark]}
             style={styles.nextButtonGradient}

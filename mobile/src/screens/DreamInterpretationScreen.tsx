@@ -85,6 +85,7 @@ export default function DreamInterpretationScreen() {
             value={dreamText}
             onChangeText={setDreamText}
             maxLength={1000}
+            accessibilityLabel="Describe your dream"
           />
           <Text style={styles.charCount}>{dreamText.length}/1000</Text>
 
@@ -92,6 +93,9 @@ export default function DreamInterpretationScreen() {
             style={[styles.interpretButton, (!dreamText.trim() || isLoading) && styles.interpretButtonDisabled]}
             onPress={handleInterpret}
             disabled={!dreamText.trim() || isLoading}
+            accessibilityRole="button"
+            accessibilityLabel="Interpret dream"
+            accessibilityState={{ disabled: !dreamText.trim() || isLoading, busy: isLoading }}
           >
             {isLoading ? (
               <ActivityIndicator color={Colors.textPrimary} />
@@ -117,9 +121,9 @@ export default function DreamInterpretationScreen() {
         {history.length > 0 && (
           <View style={styles.historySection}>
             <Text style={styles.historyTitle}>Recent Dreams</Text>
-            {history.map((item, index) => (
+            {history.map((item) => (
               <TouchableOpacity
-                key={index}
+                key={`${item.date}-${item.dream.slice(0, 24)}`}
                 style={styles.historyItem}
                 onPress={() => {
                   setDreamText(item.dream);
