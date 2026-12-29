@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, BackHandler } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useAppStore } from '@/store';
 
@@ -122,7 +122,6 @@ export function useScrollPosition() {
  */
 export function useBackHandler(handler: () => boolean) {
   useEffect(() => {
-    const BackHandler = require('react-native').BackHandler;
     const backHandler = BackHandler.addEventListener('hardwareBackPress', handler);
 
     return () => backHandler.remove();

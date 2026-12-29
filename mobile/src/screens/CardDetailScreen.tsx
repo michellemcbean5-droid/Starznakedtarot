@@ -51,7 +51,12 @@ export default function CardDetailScreen() {
         colors={[Colors.gradientStart, Colors.gradientMid, Colors.gradientEnd]}
         style={styles.header}
       >
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
           <Ionicons name="arrow-back" size={24} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{card.name}</Text>
@@ -87,8 +92,8 @@ export default function CardDetailScreen() {
 
       {/* Keywords */}
       <View style={styles.keywordsContainer}>
-        {card.keywords.map((kw, i) => (
-          <View key={i} style={[styles.keywordTag, { backgroundColor: suitColor + '20' }]}>
+        {card.keywords.map((kw) => (
+          <View key={kw} style={[styles.keywordTag, { backgroundColor: suitColor + '20' }]}>
             <Text style={[styles.keywordText, { color: suitColor }]}>{kw}</Text>
           </View>
         ))}

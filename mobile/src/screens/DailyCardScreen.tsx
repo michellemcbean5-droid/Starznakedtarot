@@ -11,8 +11,9 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
-import { TAROT_DECK } from '@/constants/tarotData';
 import type { TarotCard } from '@/types';
+import { getDailyCard } from '@/utils/daily';
+import { LoadingSpinner } from '@/components/LoadingSkeleton';
 
 export default function DailyCardScreen() {
   const navigation = useNavigation();
@@ -22,12 +23,9 @@ export default function DailyCardScreen() {
   const flipAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
-    const today = new Date().toDateString();
-    const seed = today.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const cardIndex = seed % TAROT_DECK.length;
-    const reversed = (seed % 2) === 1;
-    setCard(TAROT_DECK[cardIndex]);
-    setIsReversed(reversed);
+    const daily = getDailyCard();
+    setCard(daily.card);
+    setIsReversed(daily.isReversed);
   }, []);
 
   const revealCard = () => {
@@ -45,7 +43,13 @@ export default function DailyCardScreen() {
     outputRange: ['0deg', '180deg'],
   });
 
-  if (!card) return null;
+  if (!card) {
+    return (
+      <View style={styles.container}>
+        <LoadingSpinner />
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -59,7 +63,12 @@ export default function DailyCardScreen() {
 
       <View style={styles.content}>
         {!revealed ? (
-          <TouchableOpacity style={styles.cardBack} onPress={revealCard}>
+          <TouchableOpacity
+            style={styles.cardBack}
+            onPress={revealCard}
+            accessibilityRole="button"
+            accessibilityLabel="Tap to reveal your card of the day"
+          >
             <LinearGradient
               colors={[Colors.primaryDark, Colors.primary]}
               style={styles.cardBackGradient}
@@ -122,6 +131,8 @@ export default function DailyCardScreen() {
               <TouchableOpacity
                 style={styles.actionButton}
                 onPress={() => navigation.navigate('CardDetail', { cardId: card.id })}
+                accessibilityRole="button"
+                accessibilityLabel={`View full details for ${card.name}`}
               >
                 <Text style={styles.actionButtonText}>Full Card Details</Text>
                 <Ionicons name="arrow-forward" size={18} color={Colors.textPrimary} />

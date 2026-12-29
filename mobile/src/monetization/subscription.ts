@@ -184,8 +184,9 @@ export function processReferral(referralCode: string): boolean {
     return false;
   }
 
-  // Validate referral code format
-  if (!referralCode.startsWith('STARZ-')) {
+  // Validate referral code format (STARZ- followed by 4-10 word chars,
+  // matching the codes generateReferralCode / App bootstrap produce)
+  if (!/^STARZ-[A-Z0-9]{4,10}$/i.test(referralCode.trim())) {
     return false;
   }
 
@@ -291,9 +292,21 @@ export function getUpgradePrompt(context: 'spread' | 'feature' | 'reading' | 'ad
         message: 'Upgrade to any paid plan for an ad-free tarot experience.',
         cta: 'Remove Ads',
       },
-      basic: { title: '', message: '', cta: '' },
-      pro: { title: '', message: '', cta: '' },
-      elite: { title: '', message: '', cta: '' },
+      basic: {
+        title: 'Ad-Free Experience',
+        message: 'Your plan is already ad-free. Enjoy uninterrupted readings!',
+        cta: 'Explore',
+      },
+      pro: {
+        title: 'Ad-Free Experience',
+        message: 'Your plan is already ad-free. Enjoy uninterrupted readings!',
+        cta: 'Explore',
+      },
+      elite: {
+        title: 'Ad-Free Experience',
+        message: 'Your plan is already ad-free. Enjoy uninterrupted readings!',
+        cta: 'Explore',
+      },
     },
   };
 

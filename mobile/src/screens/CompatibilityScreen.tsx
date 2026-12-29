@@ -12,23 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
 import { ZODIAC_SIGNS } from '@/constants/tarotData';
+import { ZODIAC_DATA } from '@/constants/zodiac';
 import { generateCompatibility } from '@/ai/huggingface';
 import { useFeatureAccess } from '@/hooks';
-
-const ZODIAC_DATA: Record<string, { symbol: string; element: string }> = {
-  Aries: { symbol: '♈', element: 'Fire' },
-  Taurus: { symbol: '♉', element: 'Earth' },
-  Gemini: { symbol: '♊', element: 'Air' },
-  Cancer: { symbol: '♋', element: 'Water' },
-  Leo: { symbol: '♌', element: 'Fire' },
-  Virgo: { symbol: '♍', element: 'Earth' },
-  Libra: { symbol: '♎', element: 'Air' },
-  Scorpio: { symbol: '♏', element: 'Water' },
-  Sagittarius: { symbol: '♐', element: 'Fire' },
-  Capricorn: { symbol: '♑', element: 'Earth' },
-  Aquarius: { symbol: '♒', element: 'Air' },
-  Pisces: { symbol: '♓', element: 'Water' },
-};
 
 export default function CompatibilityScreen() {
   const navigation = useNavigation();
@@ -96,6 +82,9 @@ export default function CompatibilityScreen() {
                   isSelected && styles.signButtonSelected,
                 ]}
                 onPress={() => onSelect(sign)}
+                accessibilityRole="button"
+                accessibilityLabel={`${label}: ${sign}${isSelected ? ', selected' : ''}`}
+                accessibilityState={{ selected: isSelected }}
               >
                 <Text style={styles.signSymbol}>{data?.symbol}</Text>
                 <Text
@@ -161,9 +150,9 @@ export default function CompatibilityScreen() {
         {history.length > 0 && (
           <View style={styles.historySection}>
             <Text style={styles.historyTitle}>Recent Readings</Text>
-            {history.map((item, index) => (
+            {history.map((item) => (
               <TouchableOpacity
-                key={index}
+                key={`${item.date}-${item.sign1}-${item.sign2}`}
                 style={styles.historyItem}
                 onPress={() => {
                   setSign1(item.sign1);

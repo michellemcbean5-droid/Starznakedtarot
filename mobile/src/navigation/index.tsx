@@ -22,16 +22,19 @@ import CardDetailScreen from '@/screens/CardDetailScreen';
 import SpreadSelectionScreen from '@/screens/SpreadSelectionScreen';
 
 import { useAppStore } from '@/store';
+import type { SpreadType } from '@/types';
 
 export type RootStackParamList = {
   MainTabs: undefined;
   Onboarding: undefined;
   ReadingResult: { readingId: string };
   CardDetail: { cardId: number };
-  Subscription: { fromScreen?: string };
+  Subscription: { fromScreen?: string } | undefined;
   DreamInterpretation: undefined;
   Compatibility: undefined;
   SpreadSelection: undefined;
+  NewReading: { spreadType: SpreadType; question?: string; mood?: string };
+  DailyCard: undefined;
   Settings: undefined;
 };
 
@@ -164,6 +167,16 @@ export default function Navigation() {
           name="SpreadSelection"
           component={SpreadSelectionScreen}
           options={{ title: 'Choose Spread' }}
+        />
+        <Stack.Screen
+          name="NewReading"
+          component={NewReadingScreen}
+          options={{ title: 'Your Reading' }}
+        />
+        <Stack.Screen
+          name="DailyCard"
+          component={DailyCardScreen}
+          options={{ title: 'Daily Card' }}
         />
         <Stack.Screen
           name="Settings"
