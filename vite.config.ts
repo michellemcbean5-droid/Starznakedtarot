@@ -13,5 +13,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
+    // Web tests live in tests/ only. mobile/tests/ is the mobile app's Jest
+    // suite and runs from mobile/ with its own tooling.
+    include: ['tests/**/*.test.{ts,tsx}'],
   },
 })

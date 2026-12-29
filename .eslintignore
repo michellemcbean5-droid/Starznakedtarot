@@ -1,0 +1,4 @@
+dist
+node_modules
+# Mobile is a separate package with its own lint setup (see mobile/package.json)
+mobile
