@@ -1,6 +1,5 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
-import { Platform } from 'react-native';
 import { useAppStore } from '@/store';
 import type { NotificationPayload } from '@/types';
 
@@ -43,7 +42,8 @@ export async function initializeNotifications(): Promise<void> {
  */
 export async function scheduleDailyTarotNotification(time: Date): Promise<string | null> {
   try {
-    const trigger = {
+    const trigger: Notifications.CalendarTriggerInput = {
+      type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
       hour: time.getHours(),
       minute: time.getMinutes(),
       repeats: true,
@@ -77,6 +77,7 @@ export async function scheduleWeeklyHoroscopeNotification(): Promise<string | nu
         data: { type: 'weekly_horoscope', screen: 'Horoscope' },
       },
       trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.CALENDAR,
         weekday: 1, // Monday
         hour: 8,
         minute: 0,
@@ -134,11 +135,24 @@ export async function getScheduledNotifications(): Promise<Notifications.Notific
 }
 
 /**
+ * Minimal structural type for a navigation container ref, so this service
+ * does not depend on the full navigation typing.
+ */
+export interface NavigationRefLike {
+  current: {
+    navigate: (screen: string, params?: Record<string, unknown>) => void;
+  } | null;
+}
+
+/**
  * Set up notification response handler for deep linking
  */
-export function setupNotificationHandler(navigationRef: any): void {
+export function setupNotificationHandler(navigationRef: NavigationRefLike): void {
   Notifications.addNotificationResponseReceivedListener((response) => {
-    const data = response.notification.request.content.data;
+    const data = response.notification.request.content.data as {
+      screen?: string;
+      params?: Record<string, unknown>;
+    };
     if (data.screen && navigationRef?.current) {
       navigationRef.current.navigate(data.screen, data.params || {});
     }

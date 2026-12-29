@@ -6,17 +6,17 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
-import { SUBSCRIPTION_PLANS, ZODIAC_SIGNS } from '@/constants/tarotData';
+import { SUBSCRIPTION_PLANS } from '@/constants/tarotData';
 import { useAppStore } from '@/store';
 import {
   getCurrentPlan,
   formatPrice,
-  calculateAnnualSavings,
   validatePromoCode,
   validateMasterCode,
 } from '@/monetization/subscription';
@@ -94,6 +94,9 @@ export default function SubscriptionScreen() {
           <TouchableOpacity
             style={[styles.toggleButton, billingPeriod === 'month' && styles.toggleButtonActive]}
             onPress={() => setBillingPeriod('month')}
+            accessibilityRole="button"
+            accessibilityLabel="Monthly billing"
+            accessibilityState={{ selected: billingPeriod === 'month' }}
           >
             <Text style={[styles.toggleText, billingPeriod === 'month' && styles.toggleTextActive]}>
               Monthly
@@ -102,6 +105,9 @@ export default function SubscriptionScreen() {
           <TouchableOpacity
             style={[styles.toggleButton, billingPeriod === 'year' && styles.toggleButtonActive]}
             onPress={() => setBillingPeriod('year')}
+            accessibilityRole="button"
+            accessibilityLabel="Yearly billing"
+            accessibilityState={{ selected: billingPeriod === 'year' }}
           >
             <Text style={[styles.toggleText, billingPeriod === 'year' && styles.toggleTextActive]}>
               Yearly
@@ -130,15 +136,13 @@ export default function SubscriptionScreen() {
           const period = billingPeriod === 'year' ? 'year' : 'month';
 
           return (
-            <TouchableOpacity
+            <View
               key={plan.tier}
               style={[
                 styles.planCard,
                 isCurrentPlan && styles.planCardCurrent,
                 plan.tier === 'elite' && styles.planCardElite,
               ]}
-              onPress={() => handleSelectPlan(plan.tier)}
-              activeOpacity={0.8}
             >
               {plan.tier === 'elite' && (
                 <View style={styles.bestValueBadge}>
@@ -168,8 +172,8 @@ export default function SubscriptionScreen() {
               </View>
 
               <View style={styles.featuresList}>
-                {plan.features.map((feature, i) => (
-                  <View key={i} style={styles.featureItem}>
+                {plan.features.map((feature) => (
+                  <View key={feature} style={styles.featureItem}>
                     <Ionicons
                       name="checkmark-circle"
                       size={18}
@@ -187,12 +191,18 @@ export default function SubscriptionScreen() {
                   plan.tier === 'elite' && styles.selectButtonElite,
                 ]}
                 onPress={() => handleSelectPlan(plan.tier)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isCurrentPlan
+                    ? `${plan.name} is your current plan`
+                    : `Select ${plan.name} plan`
+                }
               >
                 <Text style={styles.selectButtonText}>
                   {isCurrentPlan ? 'Current Plan' : plan.tier === 'free' ? 'Continue Free' : 'Upgrade'}
                 </Text>
               </TouchableOpacity>
-            </TouchableOpacity>
+            </View>
           );
         })}
       </View>
@@ -208,8 +218,16 @@ export default function SubscriptionScreen() {
             value={promoCode}
             onChangeText={setPromoCode}
             autoCapitalize="characters"
+            accessibilityLabel="Promo code"
           />
-          <TouchableOpacity style={styles.promoButton} onPress={handleApplyPromo}>
+          <TouchableOpacity
+            style={[styles.promoButton, !promoCode.trim() && styles.promoButtonDisabled]}
+            onPress={handleApplyPromo}
+            disabled={!promoCode.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Apply promo code"
+            accessibilityState={{ disabled: !promoCode.trim() }}
+          >
             <Text style={styles.promoButtonText}>Apply</Text>
           </TouchableOpacity>
         </View>
@@ -453,6 +471,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
     borderRadius: BorderRadius.md,
+  },
+  promoButtonDisabled: {
+    opacity: 0.5,
   },
   promoButtonText: {
     ...Typography.button,

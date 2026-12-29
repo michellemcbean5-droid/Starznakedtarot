@@ -29,6 +29,21 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(() => Promise.resolve()),
 }));
 
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = require('react-native');
+  const Icon = (props: Record<string, unknown>) => {
+    const React = require('react');
+    return React.createElement(Text, props, (props.name as string) || '');
+  };
+  return {
+    Ionicons: Icon,
+    MaterialIcons: Icon,
+    FontAwesome: Icon,
+    AntDesign: Icon,
+    Entypo: Icon,
+  };
+});
+
 jest.mock('expo-linear-gradient', () => {
   const { View } = require('react-native');
   return {
@@ -104,4 +119,4 @@ jest.mock('react-native-gesture-handler', () => {
 });
 
 // Global test utilities
-global.__TEST__ = true;
+(globalThis as Record<string, unknown>).__TEST__ = true;

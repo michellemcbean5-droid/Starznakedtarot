@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import HomeScreen from '../src/screens/HomeScreen';
 import { useAppStore } from '../src/store';
 

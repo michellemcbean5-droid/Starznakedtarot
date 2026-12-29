@@ -5,7 +5,6 @@ import type {
   UserProfile,
   TarotReading,
   SubscriptionTier,
-  PromoCode,
   AppState,
   AIInsight,
   DailyHoroscope,
@@ -67,19 +66,6 @@ interface AppStore {
   resetStore: () => void;
 }
 
-const defaultUser: UserProfile = {
-  id: '',
-  name: '',
-  dailyReminderEnabled: false,
-  theme: 'dark',
-  language: 'en',
-  onboardingComplete: false,
-  referralCode: '',
-  totalReadings: 0,
-  streakDays: 0,
-  favoriteCards: [],
-};
-
 const defaultAppState: AppState = {
   isLoading: false,
   isOffline: false,
@@ -101,12 +87,18 @@ export const useAppStore = create<AppStore>()(
       // Readings
       readings: [],
       addReading: (reading) =>
-        set((state) => ({
-          readings: [reading, ...state.readings],
-          user: state.user
-            ? { ...state.user, totalReadings: state.user.totalReadings + 1 }
-            : state.user,
-        })),
+        set((state) => {
+          // Guard against double-tap / duplicate saves of the same reading.
+          if (state.readings.some((r) => r.id === reading.id)) {
+            return state;
+          }
+          return {
+            readings: [reading, ...state.readings],
+            user: state.user
+              ? { ...state.user, totalReadings: state.user.totalReadings + 1 }
+              : state.user,
+          };
+        }),
       deleteReading: (id) =>
         set((state) => ({
           readings: state.readings.filter((r) => r.id !== id),
@@ -138,7 +130,10 @@ export const useAppStore = create<AppStore>()(
       appliedPromoCodes: [],
       applyPromoCode: (code) =>
         set((state) => ({
-          appliedPromoCodes: [...state.appliedPromoCodes, code],
+          // Never record the same code twice.
+          appliedPromoCodes: state.appliedPromoCodes.includes(code)
+            ? state.appliedPromoCodes
+            : [...state.appliedPromoCodes, code],
         })),
 
       // AI Insights

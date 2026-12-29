@@ -11,8 +11,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows, Layout } from '@/constants/theme';
-import { SPREAD_CONFIGS } from '@/constants/tarotData';
-import { useAppStore } from '@/store';
+import { SPREAD_CONFIGS, MOODS } from '@/constants/tarotData';
 import { canUseSpread, getUpgradePrompt } from '@/monetization/subscription';
 import type { SpreadType } from '@/types';
 
@@ -21,16 +20,13 @@ export default function SpreadSelectionScreen() {
   const [selectedSpread, setSelectedSpread] = useState<SpreadType | null>(null);
   const [question, setQuestion] = useState('');
   const [selectedMood, setSelectedMood] = useState('');
-  const subscriptionTier = useAppStore((state) => state.subscriptionTier);
 
-  const moods = [
-    { emoji: '😊', label: 'Happy', value: 'happy' },
-    { emoji: '😰', label: 'Anxious', value: 'anxious' },
-    { emoji: '😕', label: 'Confused', value: 'confused' },
-    { emoji: '🌟', label: 'Hopeful', value: 'hopeful' },
-    { emoji: '😢', label: 'Sad', value: 'sad' },
-    { emoji: '🤩', label: 'Excited', value: 'excited' },
-  ];
+  // Shared mood list from tarotData (was a duplicated local copy)
+  const moods = MOODS.map((m) => ({
+    emoji: m.emoji,
+    label: m.label,
+    value: m.type,
+  }));
 
   const handleSpreadSelect = (spread: SpreadType) => {
     if (!canUseSpread(spread)) {
@@ -79,6 +75,9 @@ export default function SpreadSelectionScreen() {
                 isLocked && styles.spreadCardLocked,
               ]}
               onPress={() => handleSpreadSelect(spread.type)}
+              accessibilityRole="button"
+              accessibilityLabel={`${spread.name}, ${spread.cardCount} cards${isLocked ? ', premium, locked' : ''}`}
+              accessibilityState={{ selected: isSelected }}
             >
               <View style={styles.spreadHeader}>
                 <Text style={styles.spreadName}>{spread.name}</Text>
@@ -124,6 +123,7 @@ export default function SpreadSelectionScreen() {
             onChangeText={setQuestion}
             multiline
             maxLength={200}
+            accessibilityLabel="Your question for the reading (optional)"
           />
           <Text style={styles.charCount}>{question.length}/200</Text>
         </View>
@@ -141,7 +141,12 @@ export default function SpreadSelectionScreen() {
                   styles.moodButton,
                   selectedMood === mood.value && styles.moodButtonSelected,
                 ]}
-                onPress={() => setSelectedMood(mood.value)}
+                onPress={() =>
+                  setSelectedMood(selectedMood === mood.value ? '' : mood.value)
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Mood: ${mood.label}`}
+                accessibilityState={{ selected: selectedMood === mood.value }}
               >
                 <Text style={styles.moodEmoji}>{mood.emoji}</Text>
                 <Text style={[
@@ -158,7 +163,12 @@ export default function SpreadSelectionScreen() {
 
       {/* Start Button */}
       {selectedSpread && (
-        <TouchableOpacity style={styles.startButton} onPress={startReading}>
+        <TouchableOpacity
+          style={styles.startButton}
+          onPress={startReading}
+          accessibilityRole="button"
+          accessibilityLabel="Begin reading"
+        >
           <Text style={styles.startButtonText}>Begin Reading</Text>
           <Ionicons name="arrow-forward" size={20} color={Colors.textPrimary} />
         </TouchableOpacity>
