@@ -30,11 +30,21 @@ export default function UpgradePrompt({
             <Text style={styles.bannerMessage}>{message}</Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.bannerCta} onPress={onUpgrade}>
+        <TouchableOpacity
+          style={styles.bannerCta}
+          onPress={onUpgrade}
+          accessibilityRole="button"
+          accessibilityLabel={cta}
+        >
           <Text style={styles.bannerCtaText}>{cta}</Text>
         </TouchableOpacity>
         {onDismiss && (
-          <TouchableOpacity style={styles.dismissButton} onPress={onDismiss}>
+          <TouchableOpacity
+            style={styles.dismissButton}
+            onPress={onDismiss}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+          >
             <Ionicons name="close" size={16} color={Colors.textMuted} />
           </TouchableOpacity>
         )}
@@ -44,7 +54,12 @@ export default function UpgradePrompt({
 
   if (variant === 'inline') {
     return (
-      <TouchableOpacity style={styles.inline} onPress={onUpgrade}>
+      <TouchableOpacity
+        style={styles.inline}
+        onPress={onUpgrade}
+        accessibilityRole="button"
+        accessibilityLabel={cta}
+      >
         <Ionicons name="lock-closed" size={16} color={Colors.accentGold} />
         <Text style={styles.inlineText}>{cta}</Text>
         <Ionicons name="arrow-forward" size={16} color={Colors.primaryLight} />
@@ -59,7 +74,12 @@ export default function UpgradePrompt({
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
       <Text style={styles.cardMessage}>{message}</Text>
-      <TouchableOpacity style={styles.cardCta} onPress={onUpgrade}>
+      <TouchableOpacity
+        style={styles.cardCta}
+        onPress={onUpgrade}
+        accessibilityRole="button"
+        accessibilityLabel={cta}
+      >
         <Text style={styles.cardCtaText}>{cta}</Text>
         <Ionicons name="arrow-forward" size={18} color={Colors.textPrimary} />
       </TouchableOpacity>

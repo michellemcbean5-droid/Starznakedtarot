@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Spacing, BorderRadius, Typography, Shadows } from '@/constants/theme';
 
@@ -12,6 +12,7 @@ interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
+  accessibilityLabel?: string;
 }
 
 export default function Button({
@@ -23,6 +24,7 @@ export default function Button({
   disabled = false,
   loading = false,
   fullWidth = false,
+  accessibilityLabel,
 }: ButtonProps) {
   const getBackgroundColor = () => {
     switch (variant) {
@@ -59,6 +61,9 @@ export default function Button({
     <TouchableOpacity
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.button,
         {
@@ -72,16 +77,25 @@ export default function Button({
       ]}
       activeOpacity={0.8}
     >
-      {icon && (
-        <Ionicons
-          name={icon as any}
-          size={size === 'small' ? 16 : size === 'large' ? 24 : 20}
+      {loading ? (
+        <ActivityIndicator
+          size="small"
           color={getTextColor()}
           style={styles.icon}
+          accessibilityLabel="Loading"
         />
+      ) : (
+        icon && (
+          <Ionicons
+            name={icon as any}
+            size={size === 'small' ? 16 : size === 'large' ? 24 : 20}
+            color={getTextColor()}
+            style={styles.icon}
+          />
+        )
       )}
       <Text style={[styles.text, { color: getTextColor(), fontSize: size === 'small' ? 14 : size === 'large' ? 18 : 16 }]}>
-        {loading ? 'Loading...' : title}
+        {title}
       </Text>
     </TouchableOpacity>
   );

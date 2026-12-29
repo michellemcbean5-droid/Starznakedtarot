@@ -1,4 +1,10 @@
 import Constants from 'expo-constants';
+import {
+  generateText,
+  getConfiguredProviders,
+  getProvidersStatus,
+} from './providers';
+import { getZodiacElement } from '@/constants/zodiac';
 
 const HUGGINGFACE_API_KEY = Constants.expoConfig?.extra?.HUGGINGFACE_API_KEY || '';
 const HUGGINGFACE_BASE_URL = 'https://api-inference.huggingface.co/models';
@@ -89,20 +95,10 @@ Provide a thoughtful, empathetic interpretation that:
 
 Interpretation:`;
 
-  // Try HuggingFace first
-  if (HUGGINGFACE_API_KEY) {
-    const result = await callHuggingFace(MODELS.textGeneration, prompt, {
-      parameters: {
-        max_new_tokens: 512,
-        temperature: 0.7,
-        top_p: 0.9,
-        return_full_text: false,
-      },
-    });
-
-    if (result && result[0]?.generated_text) {
-      return result[0].generated_text.trim();
-    }
+  // Try the configured AI providers (in priority order) first
+  const aiText = await generateText(prompt, { maxTokens: 512, temperature: 0.7 });
+  if (aiText) {
+    return aiText;
   }
 
   // Fallback: local rule-based generation
@@ -167,18 +163,9 @@ export async function generateHoroscopeInsight(
 ): Promise<string> {
   const prompt = `Generate a brief, inspiring horoscope insight for ${sign} focusing on ${focus} for today. Keep it under 100 words and make it empowering.`;
 
-  if (HUGGINGFACE_API_KEY) {
-    const result = await callHuggingFace(MODELS.textGeneration, prompt, {
-      parameters: {
-        max_new_tokens: 150,
-        temperature: 0.8,
-        return_full_text: false,
-      },
-    });
-
-    if (result && result[0]?.generated_text) {
-      return result[0].generated_text.trim();
-    }
+  const aiText = await generateText(prompt, { maxTokens: 150, temperature: 0.8 });
+  if (aiText) {
+    return aiText;
   }
 
   // Fallback
@@ -254,18 +241,9 @@ Dream: "${dreamText}"
 
 Provide a meaningful interpretation that connects symbols to the dreamer's subconscious, offers psychological insight, and ends with an empowering message. Keep it under 200 words.`;
 
-  if (HUGGINGFACE_API_KEY) {
-    const result = await callHuggingFace(MODELS.textGeneration, prompt, {
-      parameters: {
-        max_new_tokens: 300,
-        temperature: 0.7,
-        return_full_text: false,
-      },
-    });
-
-    if (result && result[0]?.generated_text) {
-      return result[0].generated_text.trim();
-    }
+  const aiText = await generateText(prompt, { maxTokens: 300, temperature: 0.7 });
+  if (aiText) {
+    return aiText;
   }
 
   // Fallback dream interpretation
@@ -309,30 +287,14 @@ export async function generateCompatibility(
 ): Promise<string> {
   const prompt = `Provide a brief, insightful compatibility reading between ${sign1} and ${sign2}. Focus on their strengths as a pair, potential challenges, and advice for harmony. Keep it under 150 words and make it warm and encouraging.`;
 
-  if (HUGGINGFACE_API_KEY) {
-    const result = await callHuggingFace(MODELS.textGeneration, prompt, {
-      parameters: {
-        max_new_tokens: 200,
-        temperature: 0.7,
-        return_full_text: false,
-      },
-    });
-
-    if (result && result[0]?.generated_text) {
-      return result[0].generated_text.trim();
-    }
+  const aiText = await generateText(prompt, { maxTokens: 200, temperature: 0.7 });
+  if (aiText) {
+    return aiText;
   }
 
-  // Fallback compatibility
-  const elements: Record<string, string> = {
-    Aries: 'fire', Leo: 'fire', Sagittarius: 'fire',
-    Taurus: 'earth', Virgo: 'earth', Capricorn: 'earth',
-    Gemini: 'air', Libra: 'air', Aquarius: 'air',
-    Cancer: 'water', Scorpio: 'water', Pisces: 'water',
-  };
-
-  const e1 = elements[sign1];
-  const e2 = elements[sign2];
+  // Fallback compatibility (elements from the shared zodiac table)
+  const e1 = getZodiacElement(sign1);
+  const e2 = getZodiacElement(sign2);
 
   let harmony = '';
   if (e1 === e2) {
@@ -366,18 +328,9 @@ export async function generateDailyAffirmation(
 ): Promise<string> {
   const prompt = `Generate a powerful, personalized daily affirmation${mood ? ` for someone feeling ${mood}` : ''}${cardName ? ` who drew the ${cardName} card` : ''}. Make it inspiring, under 50 words, and deeply empowering.`;
 
-  if (HUGGINGFACE_API_KEY) {
-    const result = await callHuggingFace(MODELS.textGeneration, prompt, {
-      parameters: {
-        max_new_tokens: 100,
-        temperature: 0.8,
-        return_full_text: false,
-      },
-    });
-
-    if (result && result[0]?.generated_text) {
-      return result[0].generated_text.trim();
-    }
+  const aiText = await generateText(prompt, { maxTokens: 100, temperature: 0.8 });
+  if (aiText) {
+    return aiText;
   }
 
   // Fallback affirmations
@@ -396,24 +349,29 @@ export async function generateDailyAffirmation(
 }
 
 /**
- * Check if AI features are available
+ * Check if AI features are available (any provider configured)
  */
 export function isAIAvailable(): boolean {
-  return !!HUGGINGFACE_API_KEY;
+  return getProvidersStatus().available;
 }
 
 /**
- * Get AI feature status
+ * Get AI feature status. `provider` names the highest-priority
+ * configured provider; `providers` lists every configured provider id.
  */
 export function getAIStatus(): {
   available: boolean;
   provider: string;
   models: string[];
+  providers: string[];
 } {
+  const status = getProvidersStatus();
+  const firstConfigured = getConfiguredProviders(false)[0];
   return {
-    available: isAIAvailable(),
-    provider: 'HuggingFace Inference API',
+    available: status.available,
+    provider: firstConfigured?.name ?? 'HuggingFace Inference API',
     models: Object.values(MODELS),
+    providers: status.configuredProviders,
   };
 }
 

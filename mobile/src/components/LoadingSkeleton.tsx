@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Colors, Spacing, Typography } from '@/constants/theme';
 
 interface LoadingSkeletonProps {
@@ -66,9 +66,14 @@ export function ErrorFallback({ error, onReset }: { error?: Error; onReset?: () 
         {error?.message || 'An unexpected error occurred. Please try again.'}
       </Text>
       {onReset && (
-        <View style={styles.errorButton} onTouchEnd={onReset}>
+        <TouchableOpacity
+          style={styles.errorButton}
+          onPress={onReset}
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+        >
           <Text style={styles.errorButtonText}>Try Again</Text>
-        </View>
+        </TouchableOpacity>
       )}
     </View>
   );
